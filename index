@@ -1,0 +1,478 @@
+# Re-run creation of the mobile-friendly HTML file.
+html_content = r"""<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Combat en cuisine pour Noël — Mobile</title>
+  <style>
+    :root{
+      --sky1:#0b1f3a;
+      --sky2:#123a68;
+      --snow:#ffffff;
+      --gold:#f6c453;
+      --cookie:#b87333;
+      --icing:#ffffff;
+      --red:#cc1f1a;
+      --green:#0f7b3a;
+      --ui:#0b1320;
+    }
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "SF Pro Text", Segoe UI, Roboto, Helvetica, Arial;
+      color:#fff;
+      background: linear-gradient(180deg, var(--sky1), var(--sky2));
+      overflow:hidden;
+      -webkit-user-select:none;
+      user-select:none;
+      -webkit-touch-callout:none;
+      touch-action:none;
+    }
+    .container{ position:relative; height:100%; display:flex; align-items:center; justify-content:center; }
+    #menu{
+      position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px;
+      padding:16px;
+      background: radial-gradient(1200px 800px at 80% -20%, rgba(255,255,255,0.18), transparent 70%),
+                  radial-gradient(1400px 800px at 20% -10%, rgba(255,255,255,0.15), transparent 70%);
+    }
+    .title{ font-size: clamp(24px, 6vw, 46px); font-weight:900; text-align:center; text-shadow:0 6px 18px rgba(0,0,0,0.35); }
+    .subtitle{ opacity:0.95; font-size: clamp(14px, 3.6vw, 18px); text-align:center; max-width:860px; }
+    .btn{
+      border:none; padding:14px 22px; font-size:18px; border-radius:999px; background:linear-gradient(135deg, var(--gold), #fff3b0);
+      color:#4a3b00; font-weight:800; cursor:pointer; -webkit-tap-highlight-color: transparent;
+      box-shadow:0 10px 20px rgba(0,0,0,0.25), inset 0 0 0 3px rgba(0,0,0,0.06);
+      transition: transform .08s ease, box-shadow .2s ease;
+    }
+    .btn:active{ transform: translateY(1px) scale(0.99); }
+    #gameArea{
+      position:relative; width: 100vw; height: 100vh; max-width: 1024px; max-height: 700px;
+      border-radius: 18px; overflow:hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(255,255,255,0.12);
+    }
+    #canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; background: transparent; }
+    #hud{ position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-between; padding:8px 12px; font-weight:900; mix-blend-mode: screen; text-shadow:0 2px 8px rgba(0,0,0,0.5); pointer-events:none; }
+    .score{ font-size: clamp(16px, 4.5vw, 28px); }
+    .midmsg{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size: clamp(16px, 4vw, 22px); opacity:0.9; text-shadow:0 3px 12px rgba(0,0,0,0.6); pointer-events:none; }
+    #result{ position:absolute; inset:0; display:none; align-items:center; justify-content:center; background: rgba(0,0,0,0.45); backdrop-filter: blur(2px); padding:16px; }
+    .card{ background: linear-gradient(180deg, #ffffff, #fff7e6); color:#2a190e; border-radius: 16px; padding: 18px; width: min(92vw, 420px); box-shadow: 0 20px 40px rgba(0,0,0,0.35); text-align:center; }
+    .card h2{ margin:8px 0 6px; } .card p{ margin:0 0 12px; } .row{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; } .row .btn{ background:linear-gradient(135deg, #e2e8f0, #ffffff); }
+    .tip{ font-size:13px; opacity:0.9; text-align:center; }
+
+    /* Touch controls */
+    #controls{
+      position:absolute; inset:auto 0 0 0; display:flex; justify-content:space-between; align-items:flex-end; padding:12px; gap:12px; pointer-events:none;
+    }
+    .pad, .serve{ pointer-events:auto; -webkit-tap-highlight-color: transparent; touch-action:none; }
+    .pad{ display:grid; grid-template-columns: 64px 64px 64px; grid-template-rows: 64px 64px 64px; gap:10px; opacity:0.95; }
+    .key{
+      width:64px; height:64px; border-radius:14px; background:rgba(15, 23, 42, 0.55);
+      border:1px solid rgba(255,255,255,0.25); display:flex; align-items:center; justify-content:center;
+      font-weight:900; font-size:18px; color:#fff; box-shadow: 0 8px 16px rgba(0,0,0,0.25);
+    }
+    .key:active{ transform: translateY(1px) scale(0.98); }
+    .key span{ pointer-events:none; }
+    .serve{ align-self:flex-end; display:flex; flex-direction:column; align-items:center; gap:6px; }
+    .serve .key{ width:120px; height:64px; font-size:16px; }
+    .ghost{ opacity:0.35; }
+
+    @media (orientation: landscape) and (max-height: 420px){
+      #controls{ transform: scale(0.9); transform-origin: bottom; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="menu" aria-label="Menu principal">
+      <div class="title">🎄 Combat en cuisine pour Noël — Mobile 🎄</div>
+      <div class="subtitle">
+        Raquettes : <strong>bonshommes en pain d'épice</strong>. Gagnez <strong>3 points</strong> contre l'ordinateur.<br/>
+        <strong>iPhone / iPad :</strong> utilisez les <em>boutons tactiles</em> à l'écran pour vous déplacer et servir.
+      </div>
+      <button id="playBtn" class="btn" aria-label="Jouer">▶️ Jouer</button>
+      <div class="tip">Astuce : tournez l’iPhone à l’horizontale pour plus de confort.</div>
+
+      <div id="gameArea" style="display:none;">
+        <canvas id="canvas" width="1024" height="576" aria-label="Terrain de jeu : paysage enneigé, sapins et lutins"></canvas>
+        <div id="hud">
+          <div class="score" id="leftScore">Vous: 0</div>
+          <div class="score" id="rightScore">Ordinateur: 0</div>
+        </div>
+        <div class="midmsg" id="midmsg">Touchez <strong>Servir</strong> pour engager 🎅</div>
+        <div id="result">
+          <div class="card" role="dialog" aria-modal="true">
+            <h2 id="resultTitle">Victoire !</h2>
+            <p id="resultText">Félicitations ! tu peux demander ton indice au professeur Layton</p>
+            <div class="row">
+              <button class="btn" id="restartBtn">Rejouer</button>
+              <button class="btn" id="menuBtn">Retour menu</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Touch controls -->
+        <div id="controls">
+          <div class="pad" aria-label="Contrôles directionnels">
+            <div class="key ghost"></div>
+            <div id="btnUp" class="key" role="button" aria-label="Haut"><span>↑</span></div>
+            <div class="key ghost"></div>
+            <div id="btnLeft" class="key" role="button" aria-label="Gauche"><span>←</span></div>
+            <div class="key ghost"></div>
+            <div id="btnRight" class="key" role="button" aria-label="Droite"><span>→</span></div>
+            <div class="key ghost"></div>
+            <div id="btnDown" class="key" role="button" aria-label="Bas"><span>↓</span></div>
+            <div class="key ghost"></div>
+          </div>
+          <div class="serve">
+            <div id="btnServe" class="key" role="button" aria-label="Servir"><span>Servir</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const menu = document.getElementById('menu');
+      const playBtn = document.getElementById('playBtn');
+      const gameArea = document.getElementById('gameArea');
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d', { alpha: true });
+      const leftScoreEl = document.getElementById('leftScore');
+      const rightScoreEl = document.getElementById('rightScore');
+      const midmsg = document.getElementById('midmsg');
+      const result = document.getElementById('result');
+      const resultTitle = document.getElementById('resultTitle');
+      const resultText = document.getElementById('resultText');
+      const restartBtn = document.getElementById('restartBtn');
+      const menuBtn = document.getElementById('menuBtn');
+
+      const btnUp = document.getElementById('btnUp');
+      const btnDown = document.getElementById('btnDown');
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const btnServe = document.getElementById('btnServe');
+
+      const W = canvas.width, H = canvas.height;
+      const BORDER_PAD = 10;
+
+      const PADDLE_W = 38;
+      const PADDLE_H = 120;
+      const PLAYER_SPEED_Y = 8;
+      const PLAYER_SPEED_X = 6.5;
+
+      const LEFT_MIN_X = 20;
+      const LEFT_MAX_X = W/2 - PADDLE_W - 10;
+      const RIGHT_MIN_X = W/2 + 10;
+      const RIGHT_MAX_X = W - PADDLE_W - 20;
+
+      const MAX_SCORE = 3;
+
+      const BALL_SPEED_START = 6.4;
+      const BALL_SPEED_MAX = 12;
+      const BALL_ACCEL_HIT = 1.05;
+
+      const CPU_MAX_SPEED = 7.5;
+      const CPU_REACT_LAG_FRAMES = 4;
+
+      const RALLY_LIMIT = 30;
+      let rallyHits = 0;
+
+      let input = { up:false, down:false, left:false, right:false };
+      let state = 'menu'; // 'menu' | 'serve' | 'play' | 'done'
+      let ball, player, cpu, scores, cpuLagCounter;
+
+      function bindHold(btn, prop){
+        const start = (e)=>{ e.preventDefault(); input[prop]=true; };
+        const end = (e)=>{ e.preventDefault(); input[prop]=false; };
+        btn.addEventListener('touchstart', start, {passive:false});
+        btn.addEventListener('touchend', end, {passive:false});
+        btn.addEventListener('touchcancel', end, {passive:false});
+        btn.addEventListener('pointerdown', start, {passive:false});
+        btn.addEventListener('pointerup', end, {passive:false});
+        btn.addEventListener('pointercancel', end, {passive:false});
+        btn.addEventListener('mousedown', start, {passive:false});
+        btn.addEventListener('mouseup', end, {passive:false});
+        btn.addEventListener('mouseleave', end, {passive:false});
+      }
+      bindHold(btnUp, 'up');
+      bindHold(btnDown, 'down');
+      bindHold(btnLeft, 'left');
+      bindHold(btnRight, 'right');
+      btnServe.addEventListener('touchstart', (e)=>{ e.preventDefault(); tryServe(); }, {passive:false});
+      btnServe.addEventListener('pointerdown', (e)=>{ e.preventDefault(); tryServe(); }, {passive:false});
+      btnServe.addEventListener('mousedown', (e)=>{ e.preventDefault(); tryServe(); }, {passive:false});
+
+      // Desktop fallback
+      window.addEventListener('keydown', (e)=>{
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
+          e.preventDefault();
+          if (e.code==='ArrowUp') input.up = true;
+          if (e.code==='ArrowDown') input.down = true;
+          if (e.code==='ArrowLeft') input.left = true;
+          if (e.code==='ArrowRight') input.right = true;
+          if (e.code==='Space') tryServe();
+        }
+      }, {passive:false});
+      window.addEventListener('keyup', (e)=>{
+        if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) {
+          e.preventDefault();
+          if (e.code==='ArrowUp') input.up = false;
+          if (e.code==='ArrowDown') input.down = false;
+          if (e.code==='ArrowLeft') input.left = false;
+          if (e.code==='ArrowRight') input.right = false;
+        }
+      }, {passive:false});
+
+      function tryServe(){
+        if (state==='serve' && ball.heldBy==='player'){ tossFrom('player'); }
+      }
+
+      function resetMatch(){
+        scores = { left:0, right:0 };
+        updateScores();
+        resetPaddles();
+        rallyHits = 0;
+        prepareServe(true);
+        hideResult();
+      }
+      function resetPaddles(){
+        player = { x: LEFT_MIN_X + 30, y: (H - PADDLE_H)/2, vx:0, vy:0 };
+        cpu    = { x: RIGHT_MAX_X - 30, y: (H - PADDLE_H)/2, vx:0, vy:0 };
+      }
+      function prepareServe(playerServes){
+        ball = {
+          x: playerServes ? player.x + PADDLE_W + 18 : cpu.x - 18,
+          y: playerServes ? player.y + PADDLE_H/2 : cpu.y + PADDLE_H/2,
+          vx: 0, vy: 0, speed: BALL_SPEED_START,
+          heldBy: playerServes ? 'player' : 'cpu'
+        };
+        cpuLagCounter = 0;
+        rallyHits = 0;
+        state = 'serve';
+        midmsg.style.display = 'flex';
+      }
+      function tossFrom(holder){
+        const angle = (Math.random()*0.6 - 0.3);
+        const dir = holder==='player' ? 1 : -1;
+        ball.vx = Math.cos(angle) * ball.speed * dir;
+        ball.vy = Math.sin(angle) * ball.speed;
+        ball.heldBy = null;
+        state = 'play';
+        midmsg.style.display = 'none';
+      }
+
+      function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+      function aabb(x,y,w,h, px,py,pw,ph){ return x < px+pw && x+w > px && y < py+ph && y+h > py; }
+
+      function drawLandscape(){
+        const grad = ctx.createLinearGradient(0,0,0,H);
+        grad.addColorStop(0, 'rgba(255,255,255,0.06)');
+        grad.addColorStop(1, 'rgba(255,255,255,0.00)');
+        ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+        function hill(yBase, amp, color){
+          ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(0, H-yBase);
+          for (let x=0; x<=W; x+=20){ const y = H - yBase - Math.sin(x/120)*amp - Math.cos(x/50)*amp*0.5; ctx.lineTo(x, y); }
+          ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+        }
+        hill(180, 14, '#e8f2ff'); hill(140, 18, '#dff0ff'); hill(100, 22, '#f1f7ff');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, H-90, W, 90);
+        function drawTree(x, baseY, scale){
+          const h = 80*scale, w = 70*scale;
+          ctx.fillStyle = '#0a5a2a';
+          for(let i=0;i<3;i++){ ctx.beginPath(); ctx.moveTo(x, baseY - h + i* h/3);
+            ctx.lineTo(x - w/2 + i*6, baseY - h/3 + i* h/3);
+            ctx.lineTo(x + w/2 - i*6, baseY - h/3 + i* h/3);
+            ctx.closePath(); ctx.fill(); }
+          ctx.fillStyle = '#6b4f2a'; ctx.fillRect(x-6*scale, baseY-10*scale, 12*scale, 10*scale);
+        }
+        for(let i=0;i<9;i++){ const x = 40 + i*(W-80)/8 + (i%2?10:-10); drawTree(x, H-90, 0.7 + (i%3)*0.15); }
+        function roundRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y,   x+w, y+h, r); ctx.arcTo(x+w, y+h, x,   y+h, r); ctx.arcTo(x,   y+h, x,   y,   r); ctx.arcTo(x,   y,   x+w, y,   r); ctx.closePath();}
+        function drawElf(x,y,scale){
+          ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+          ctx.fillStyle = '#1c8b3a'; roundRect(-10, -20, 20, 28, 6); ctx.fill();
+          ctx.fillStyle = '#ffe0bd'; ctx.beginPath(); ctx.arc(0, -28, 9, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#cc1f1a'; ctx.beginPath(); ctx.moveTo(-10,-34); ctx.lineTo(0,-50); ctx.lineTo(10,-34); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0,-50,3,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#333'; ctx.fillRect(-10,-6,20,4); ctx.fillStyle = '#f6c453'; ctx.fillRect(-2.5,-6,5,4);
+          ctx.fillStyle = '#3a2a1a'; ctx.fillRect(-10,8,8,6); ctx.fillRect(2,8,8,6);
+          ctx.restore();
+        }
+        drawElf(W*0.18, H-95, 1.0); drawElf(W*0.48, H-100, 1.2); drawElf(W*0.78, H-92, 0.9);
+      }
+      function drawNet(){
+        ctx.save(); ctx.setLineDash([12, 18]); ctx.strokeStyle = 'rgba(230,243,255,0.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W/2, 40); ctx.lineTo(W/2, H-40); ctx.stroke(); ctx.restore();
+      }
+
+      function drawGingerbreadMan(px, py, scale){
+        const s = 18*scale;
+        const cx = px + PADDLE_W/2;
+        const cy = py + PADDLE_H/2;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--cookie') || '#b87333';
+        ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--icing') || '#ffffff';
+        ctx.lineWidth = 2;
+        roundedRect(-s*0.9, -s*2.2, s*1.8, s*2.4, s*0.5); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -s*2.9, s*0.7, 0, Math.PI*2); ctx.fill();
+        roundedRect(-s*1.8, -s*1.6, s*3.6, s*0.6, s*0.3); ctx.fill();
+        roundedRect(-s*1.0, 0, s*0.8, s*1.8, s*0.3); ctx.fill();
+        roundedRect( s*0.2, 0, s*0.8, s*1.8, s*0.3); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -s*3.0, s*0.35, 0.2*Math.PI, 0.8*Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-s*0.25, -s*3.2, s*0.09, 0, Math.PI*2); ctx.moveTo( s*0.25 + s*0.09, -s*3.2); ctx.arc( s*0.25, -s*3.2, s*0.09, 0, Math.PI*2); ctx.fillStyle='#ffffff'; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -s*1.9, s*0.1, 0, Math.PI*2); ctx.arc(0, -s*1.4, s*0.1, 0, Math.PI*2); ctx.arc(0, -s*0.9, s*0.1, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+        function roundedRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y,   x+w, y+h, r); ctx.arcTo(x+w, y+h, x,   y+h, r); ctx.arcTo(x,   y+h, x,   y,   r); ctx.arcTo(x,   y,   x+w, y,   r); ctx.closePath(); }
+      }
+      function drawGingerbreadCookie(x,y,size){
+        const s = size;
+        ctx.save(); ctx.translate(x, y);
+        ctx.fillStyle = '#b87333'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+        roundedRect(-s*0.35, -s*0.45, s*0.7, s*0.9, s*0.2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -s*0.55, s*0.22, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -s*0.50, s*0.12, 0.2*Math.PI, 0.8*Math.PI); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-s*0.08, -s*0.58, s*0.03, 0, Math.PI*2); ctx.arc(s*0.08, -s*0.58, s*0.03, 0, Math.PI*2); ctx.fillStyle='#ffffff'; ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -s*0.20, s*0.03, 0, Math.PI*2); ctx.arc(0, 0, s*0.03, 0, Math.PI*2); ctx.arc(0, s*0.20, s*0.03, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+        function roundedRect(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r, y); ctx.arcTo(x+w, y,   x+w, y+h, r); ctx.arcTo(x+w, y+h, x,   y+h, r); ctx.arcTo(x,   y+h, x,   y,   r); ctx.arcTo(x,   y,   x+w, y,   r); ctx.closePath(); }
+      }
+      function drawNet(){
+        ctx.save(); ctx.setLineDash([12, 18]); ctx.strokeStyle = 'rgba(230,243,255,0.7)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(W/2, 40); ctx.lineTo(W/2, H-40); ctx.stroke(); ctx.restore();
+      }
+
+      function updateScores(){ leftScoreEl.textContent = 'Vous: ' + scores.left; rightScoreEl.textContent = 'Ordinateur: ' + scores.right; }
+
+      function update(){
+        if (state==='play' || state==='serve'){
+          const vy = (input.up? -PLAYER_SPEED_Y : 0) + (input.down? PLAYER_SPEED_Y : 0);
+          const vx = (input.left? -PLAYER_SPEED_X : 0) + (input.right? PLAYER_SPEED_X : 0);
+          player.y = clamp(player.y + vy, BORDER_PAD, H - PADDLE_H - BORDER_PAD);
+          player.x = clamp(player.x + vx, LEFT_MIN_X, LEFT_MAX_X);
+          if (state==='serve' && ball.heldBy==='player'){ ball.x = player.x + PADDLE_W + 18; ball.y = player.y + PADDLE_H/2; }
+        }
+
+        if (state==='serve' && ball.heldBy==='cpu'){
+          cpuLagCounter++;
+          const targetY = player.y + PADDLE_H/2;
+          let dy = targetY - (cpu.y + PADDLE_H/2);
+          cpu.vy = clamp(dy, -CPU_MAX_SPEED, CPU_MAX_SPEED);
+          cpu.y = clamp(cpu.y + cpu.vy, BORDER_PAD, H - PADDLE_H - BORDER_PAD);
+          const targetX = Math.max(RIGHT_MIN_X+10, Math.min(RIGHT_MAX_X-10, ball.x));
+          let dx = targetX - (cpu.x + PADDLE_W/2);
+          cpu.vx = clamp(dx, -CPU_MAX_SPEED, CPU_MAX_SPEED);
+          cpu.x = clamp(cpu.x + cpu.vx, RIGHT_MIN_X, RIGHT_MAX_X);
+          if (cpuLagCounter > 24) tossFrom('cpu');
+        }
+
+        if (state==='play'){
+          cpuLagCounter++;
+          if (cpuLagCounter > CPU_REACT_LAG_FRAMES){
+            const predictY = ball.x > W*0.55 ? (ball.y + ball.vy * 7) : (H/2);
+            const predictX = ball.x > W*0.55 ? (ball.x - 20) : (RIGHT_MIN_X + (RIGHT_MAX_X-RIGHT_MIN_X)/2);
+            let dy = predictY - (cpu.y + PADDLE_H/2);
+            let dx = predictX - (cpu.x + PADDLE_W/2);
+            cpu.vy = clamp(dy, -CPU_MAX_SPEED, CPU_MAX_SPEED);
+            cpu.vx = clamp(dx, -CPU_MAX_SPEED, CPU_MAX_SPEED);
+            cpuLagCounter = 0;
+          }
+          cpu.y = clamp(cpu.y + cpu.vy, BORDER_PAD, H - PADDLE_H - BORDER_PAD);
+          cpu.x = clamp(cpu.x + cpu.vx, RIGHT_MIN_X, RIGHT_MAX_X);
+
+          ball.x += ball.vx; ball.y += ball.vy;
+
+          if (ball.y < 12 || ball.y > H-12){ ball.vy *= -1; ball.y = clamp(ball.y, 12, H-12); }
+
+          const BALL_W = 18, BALL_H = 26;
+          if (aabb(ball.x-BALL_W/2, ball.y-BALL_H/2, BALL_W, BALL_H, player.x, player.y, PADDLE_W, PADDLE_H)){
+            rallyHits++;
+            const relative = (ball.y - (player.y + PADDLE_H/2)) / (PADDLE_H/2);
+            const angle = relative * 0.6;
+            const speed = Math.min(BALL_SPEED_MAX, Math.hypot(ball.vx, ball.vy) * BALL_ACCEL_HIT);
+            const offCenter = (ball.x - (player.x + PADDLE_W)) * 0.02;
+            ball.vx = Math.cos(angle) * speed + Math.sign(speed)*Math.min(1.2, offCenter);
+            ball.vy = Math.sin(angle) * speed;
+            ball.x = player.x + PADDLE_W + BALL_W/2 + 1;
+          } else if (aabb(ball.x-BALL_W/2, ball.y-BALL_H/2, BALL_W, BALL_H, cpu.x, cpu.y, PADDLE_W, PADDLE_H)){
+            rallyHits++;
+            const relative = (ball.y - (cpu.y + PADDLE_H/2)) / (PADDLE_H/2);
+            const angle = relative * 0.6;
+            const speed = Math.min(BALL_SPEED_MAX, Math.hypot(ball.vx, ball.vy) * BALL_ACCEL_HIT);
+            const offCenter = ((cpu.x) - (ball.x + BALL_W/2)) * 0.02;
+            ball.vx = -Math.cos(angle) * speed - Math.sign(speed)*Math.min(1.2, offCenter);
+            ball.vy = Math.sin(angle) * speed;
+            ball.x = cpu.x - BALL_W/2 - 1;
+          }
+
+          if (rallyHits > RALLY_LIMIT){
+            playerScoresForced();
+            draw();
+            requestAnimationFrame(update);
+            return;
+          }
+
+          if (ball.x < -30){
+            scores.right++; updateScores();
+            if (scores.right >= MAX_SCORE){ endMatch(false); }
+            else { resetPaddles(); prepareServe(true); }
+          } else if (ball.x > W + 30){
+            if (rallyHits <= RALLY_LIMIT){
+              ball.x = W + 30;
+              ball.vx = -Math.abs(ball.vx);
+            } else {
+              scores.left++; updateScores();
+              if (scores.left >= MAX_SCORE){ endMatch(true); }
+              else { resetPaddles(); prepareServe(false); }
+            }
+          }
+        }
+
+        draw();
+        requestAnimationFrame(update);
+      }
+
+      function endMatch(playerWon){
+        state = 'done';
+        resultTitle.textContent = playerWon ? 'Victoire ! 🎉' : 'Défaite… 🤏';
+        resultText.textContent = playerWon ? 'Félicitations ! tu peux demander ton indice au professeur Layton' : 'On remet ça ? Tu y es presque !';
+        result.style.display = 'flex';
+      }
+      function hideResult(){ result.style.display='none'; }
+      function playerScoresForced(){
+        scores.left++; updateScores();
+        if (scores.left >= MAX_SCORE){ endMatch(true); }
+        else { resetPaddles(); prepareServe(false); }
+      }
+
+      function draw(){
+        ctx.clearRect(0,0,W,H);
+        drawLandscape();
+        drawNet();
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        for(let i=0;i<H;i+=24){ ctx.fillRect(8, i, 6, 12); ctx.fillRect(W-14, i+12, 6, 12); }
+        drawGingerbreadMan(player.x, player.y, 1.0);
+        drawGingerbreadMan(cpu.x, cpu.y, 1.0);
+        drawGingerbreadCookie(ball.x, ball.y, 20);
+      }
+
+      playBtn.addEventListener('click', ()=>{
+        playBtn.style.display = 'none';
+        document.querySelector('.subtitle').style.display='none';
+        document.querySelector('.tip').style.display='none';
+        gameArea.style.display = 'block';
+        menu.style.background = 'none';
+        state='menu';
+        resetMatch();
+        canvas.focus({preventScroll:true});
+        update();
+      }, {passive:true});
+
+      restartBtn.addEventListener('click', ()=>{ resetMatch(); }, {passive:true});
+      menuBtn.addEventListener('click', ()=>{ location.reload(); }, {passive:true});
+    })();
+  </script>
+</body>
+</html>
+"""
+with open("/mnt/data/combat_en_cuisine_noel_mobile.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+print("Saved to /mnt/data/combat_en_cuisine_noel_mobile.html")
